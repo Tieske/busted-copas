@@ -23,7 +23,7 @@ the project/rock as a whole and to the interpreter wrapper's installed
 command name. Qualify as "the helper module" when the distinction matters.
 
 **Test timeout**:
-A whole-test safety net (`cb.timeout(seconds, fn)`) that abandons the test's
+A whole-test safety net (`bc.timeout(seconds, fn)`) that abandons the test's
 coroutine if it hasn't finished within `seconds`. The fallback for hangs an
 operation timeout wouldn't catch (e.g. a chain of short waits that
 individually never expire).
