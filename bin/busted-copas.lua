@@ -1,14 +1,14 @@
 #!/usr/bin/env lua
 --- A Lua interpreter wrapper that runs busted inside a Copas coroutine loop.
 --
--- Referenced via the `lua` key in an adopting project's .busted file, in
+-- Referenced via the `lua` key in an adopting project's `.busted` file, in
 -- place of a plain Lua interpreter:
 --
---   return { default = { lua = "busted-copas", ... } }
+--     return { default = { lua = "busted-copas", ... } }
 --
 -- Busted then invokes this script as:
 --
---   busted-copas <busted-main-script> [args...]
+--     busted-copas <busted-main-script> [args...]
 --
 -- `arg[1]` is busted's main script; it gets shifted to `arg[0]` so busted's
 -- own arg-parsing sees the expected layout, then `dofile()`-ed inside

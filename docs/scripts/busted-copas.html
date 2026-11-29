@@ -43,14 +43,15 @@
 </ul>
 <h2>Topics</h2>
 <ul class="">
-  <li><a href="../topics/01-introduction.md.html">1. Introduction</a></li>
-  <li><a href="../topics/02-advanced.md.html">2. Advanced topic</a></li>
+  <li><a href="../topics/01-introduction.md.html">Introduction</a></li>
+  <li><a href="../topics/02-timeouts.md.html">Timeouts</a></li>
+  <li><a href="../topics/03-skill.md.html">Skill</a></li>
   <li><a href="../topics/CHANGELOG.md.html">CHANGELOG</a></li>
   <li><a href="../topics/LICENSE.md.html">MIT License</a></li>
 </ul>
 <h2>Examples</h2>
 <ul class="nowrap">
-  <li><a href="../examples/example1.lua.html">example1.lua</a></li>
+  <li><a href="../examples/echo_server_spec.lua.html">echo_server_spec.lua</a></li>
 </ul>
 
 </div>
@@ -58,12 +59,29 @@
 <div id="content">
 
 <h1>Script <code>busted-copas</code></h1>
-<p>CLI application.</p>
-<p> Description goes here.</p>
+<p>A Lua interpreter wrapper that runs busted inside a Copas coroutine loop.</p>
+<p> Referenced via the <code>lua</code> key in an adopting project's <code>.busted</code> file, in
+ place of a plain Lua interpreter:</p>
+
+
+<pre>
+<span class="keyword">return</span> { default = { lua = <span class="string">"busted-copas"</span>, ... } }
+</pre>
+
+<p> Busted then invokes this script as:</p>
+
+
+<pre>
+busted-copas &lt;busted-main-script&gt; [args...]
+</pre>
+
+<p> <code>arg[1]</code> is busted's main script; it gets shifted to <code>arg[0]</code> so busted's
+ own arg-parsing sees the expected layout, then <code>dofile()</code>-ed inside
+ <code>copas.addthread()</code>, before <code>copas.loop()</code> starts.</p>
     <h3>Usage:</h3>
     <ul>
-        <pre class="example"># start the application from a shell
-busted-copas --some --options=here
+        <pre class="example">-- in the adopting project&apos;s .busted file:
+return { default = { lua = &quot;busted-copas&quot; } }
 </pre>
     </ul>
 

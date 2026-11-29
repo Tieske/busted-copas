@@ -1,0 +1,218 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+   "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+<head>
+    <title>busted-copas docs</title>
+    <link rel="stylesheet" href="../ldoc.css" type="text/css" />
+</head>
+<body>
+
+<div id="container">
+
+<div id="product">
+	<div id="product_logo"></div>
+	<div id="product_name"><big><b></b></big></div>
+	<div id="product_description"></div>
+</div> <!-- id="product" -->
+
+
+<div id="main">
+
+
+<!-- Menu -->
+
+<div id="navigation">
+<br/>
+<h1>busted-copas</h1>
+
+
+<ul>
+  <li><a href="../index.html">Index</a></li>
+</ul>
+
+<h2>Contents</h2>
+<ul>
+<li><a href="#Two_kinds_of_timeout">Two kinds of timeout </a></li>
+<li><a href="#Helper_API">Helper API </a></li>
+<li><a href="#Limitations">Limitations </a></li>
+</ul>
+
+
+<h2>Topics</h2>
+<ul class="">
+  <li><a href="../topics/01-introduction.md.html">Introduction</a></li>
+  <li><strong>Timeouts</strong></li>
+  <li><a href="../topics/03-skill.md.html">Skill</a></li>
+  <li><a href="../topics/CHANGELOG.md.html">CHANGELOG</a></li>
+  <li><a href="../topics/LICENSE.md.html">MIT License</a></li>
+</ul>
+<h2>Modules</h2>
+<ul class="nowrap">
+  <li><a href="../modules/busted-copas.html">busted-copas</a></li>
+</ul>
+<h2>Scripts</h2>
+<ul class="nowrap">
+  <li><a href="../scripts/busted-copas.html">busted-copas</a></li>
+</ul>
+<h2>Examples</h2>
+<ul class="nowrap">
+  <li><a href="../examples/echo_server_spec.lua.html">echo_server_spec.lua</a></li>
+</ul>
+
+</div>
+
+<div id="content">
+
+
+<h1>Timeouts</h1>
+
+<p><a name="Two_kinds_of_timeout"></a></p>
+<h2>Two kinds of timeout</h2>
+
+<p><strong>Operation timeout</strong> — scoped to a single Copas call, and the preferred,
+most precise mechanism. Reach for a test timeout only for what this can't
+catch:</p>
+
+
+<pre>
+copas.<span class="function-name">settimeout</span>(skt, seconds)
+<span class="keyword">local</span> data, err = copas.<span class="function-name">receive</span>(skt) <span class="comment">-- returns nil, "timeout" on expiry</span>
+</pre>
+
+
+<p>Locks and semaphores take an inline <code>timeout</code> argument directly instead:</p>
+
+
+<pre>
+lock:<span class="function-name">get</span>(timeout)
+semaphore:<span class="function-name">take</span>(n, timeout)
+</pre>
+
+
+<p><strong>Test timeout</strong> — a whole-test safety net, <code>bc.timeout(seconds, fn)</code>, for
+catching gross hangs that per-operation timeouts wouldn't — for example a
+chain of many short waits that individually never expire but collectively
+hang.</p>
+
+<p>A test timeout means the test's coroutine is <strong>abandoned</strong>, not terminated:
+Lua coroutines can't be forcibly interrupted mid-yield, so no code after the
+point it was suspended ever runs, including any inline cleanup that isn't
+behind a <code>finally()</code> registered beforehand. See "Limitations" below.</p>
+
+<p><a name="Helper_API"></a></p>
+<h2>Helper API</h2>
+
+<p><code>require &quot;busted-copas&quot;</code> gives you three functions. None of them are Busted
+DSL keywords — they're plain functions, callable from anywhere inside a spec
+file.</p>
+
+<p>**<code>bc.pause(seconds)</code>** — a plain re-export of <code>copas.pause</code>, so tests only
+need to <a href="https://www.lua.org/manual/5.4/manual.html#pdf-require">require</a> one module.</p>
+
+<p>**<code>bc.wait(condition, timeout, interval)</code>** — polls <code>condition()</code> every
+<code>interval</code> seconds (default <code>0.05</code>) until it returns truthy, raising an
+error if <code>timeout</code> seconds (default <code>5</code>) elapse first:</p>
+
+
+<pre>
+<span class="keyword">local</span> result
+<span class="function-name">start_async_operation</span>(<span class="keyword">function</span>(r) result = r <span class="keyword">end</span>)
+bc.<span class="function-name">wait</span>(<span class="keyword">function</span>() <span class="keyword">return</span> result ~= <span class="keyword">nil</span> <span class="keyword">end</span>, <span class="number">3</span>)
+<span class="global">assert</span>.<span class="function-name">equals</span>(<span class="string">"expected"</span>, result)
+</pre>
+
+
+<p>**<code>bc.timeout(seconds, fn, msg)</code>** — wraps <code>fn</code> so it fails if it doesn't
+complete within <code>seconds</code>, abandoning it otherwise. <code>bc.timeout</code> returns a
+<em>function</em>, meant to be handed to Busted's own <code>it()</code> as the test body —
+it never calls <code>it</code> itself:</p>
+
+
+<pre>
+<span class="function-name">it</span>(<span class="string">"completes the handshake in time"</span>, bc.<span class="function-name">timeout</span>(<span class="number">5</span>, <span class="keyword">function</span>()
+  <span class="keyword">local</span> skt = <span class="global">assert</span>(socket.<span class="function-name">tcp</span>())
+  <span class="function-name">finally</span>(<span class="keyword">function</span>() copas.<span class="function-name">close</span>(skt) <span class="keyword">end</span>)
+  <span class="global">assert</span>(copas.<span class="function-name">connect</span>(skt, host, port))
+  <span class="keyword">local</span> data = copas.<span class="function-name">receive</span>(skt)
+  <span class="global">assert</span>.<span class="function-name">equals</span>(<span class="string">"hello"</span>, data)
+<span class="keyword">end</span>))
+</pre>
+
+
+<p>Composes with Busted's own <code>assert.has_error</code> for "fails within N seconds"
+assertions — no dedicated helper needed — but <code>assert.has_error</code> must be
+<em>inside</em> the timed body, not wrapped around it. Wrapping it around
+<code>bc.timeout</code> would let the helper's own timeout error satisfy the
+assertion too, so an operation that just hangs (never raising the error
+it's supposed to) would make the test pass instead of fail:</p>
+
+
+<pre>
+<span class="function-name">it</span>(<span class="string">"fails within N seconds"</span>, bc.<span class="function-name">timeout</span>(<span class="number">1</span>, <span class="keyword">function</span>()
+  <span class="global">assert</span>.<span class="function-name">has_error</span>(<span class="keyword">function</span>()
+    <span class="comment">-- ... something that should error ...
+</span>  <span class="keyword">end</span>)
+<span class="keyword">end</span>))
+</pre>
+
+
+<h3>The <code>finally()</code>-ordering requirement</h3>
+
+<p>Any resource <code>fn</code> acquires must be registered for cleanup via <code>finally()</code>
+<strong>immediately</strong>, before the operation that might be the one that times out.
+<code>finally()</code> runs in Busted's own still-alive coroutine regardless of whether
+<code>fn</code>'s coroutine ever resumes again, so registering early is what makes
+cleanup survive a timeout — the same acquire-then-immediately-register
+discipline a plain Busted test already needs (skip it, and an exception
+between acquisition and registration leaks the resource today, timeout or
+not).</p>
+
+<h3>Subtasks manage their own errors</h3>
+
+<p>A background thread a test spawns with a bare <code>copas.addthread</code> (not wrapped
+in a <code>copas.future</code>) that errors independently goes to Copas's default error
+handler — it prints and vanishes, without failing the test. If a subtask's
+outcome matters to a test's correctness, the test should observe it
+explicitly: wrap it in its own <code>copas.future</code> and check the result, the same
+way <code>bc.timeout</code> observes its own future.</p>
+
+<p><a name="Limitations"></a></p>
+<h2>Limitations</h2>
+
+<ul>
+    <li><strong>Coroutine abandonment</strong>: a <code>bc.timeout</code> expiry stops the test's
+    coroutine from ever being resumed again. It does not run any code after
+    the point it was suspended, including inline cleanup that isn't behind a
+    <code>finally()</code> registered earlier. This is fundamental to how Lua coroutines
+    work, not specific to this library, but it's the single most important
+    thing to understand correctly.</li>
+    <li><strong>Stray background-thread errors aren't forwarded</strong>: see "Subtasks manage
+    their own errors" above.</li>
+    <li>**<code>bc.wait</code>'s deadline is best-effort, not exact**: each poll sleeps for
+    at most the remaining time before the deadline, but <code>copas.pause</code> can
+    wake up slightly later than requested (never earlier) depending on the
+    scheduler's own tick granularity. A condition that flips true in that
+    small overshoot window can still be accepted. This is inherent to any
+    cooperative scheduler built on <a href="https://www.lua.org/manual/5.4/manual.html#pdf-select">select</a>/<code>poll</code> and isn't fixable by
+    reordering checks — only how large the overshoot can be is bounded, and
+    it's now capped at one scheduler tick rather than a full poll <code>interval</code>.</li>
+    <li><strong>Busted's re-exec arg quoting</strong>: on every currently released Busted
+    version, arguments passed through the <code>lua</code>-interpreter re-exec are joined
+    unescaped — a spec path containing a space or shell metacharacter can
+    break the re-exec. This is a Busted-side issue, not something fixable
+    from this library.</li>
+</ul>
+
+<p>See the <a href="../examples/echo_server_spec.lua.html">echo server example</a> for
+<code>bc.timeout</code> and <code>finally()</code> used together against real socket I/O.</p>
+
+
+</div> <!-- id="content" -->
+</div> <!-- id="main" -->
+<div id="about">
+<i>generated by <a href="http://github.com/lunarmodules/ldoc">LDoc 1.5.0</a></i>
+</div> <!-- id="about" -->
+</div> <!-- id="container" -->
+</body>
+</html>

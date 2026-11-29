@@ -33,14 +33,18 @@
 
 <h2>Contents</h2>
 <ul>
-<li><a href="#1_1_Paragraph">1.1 Paragraph </a></li>
+<li><a href="#Installation">Installation </a></li>
+<li><a href="#Setup">Setup </a></li>
+<li><a href="#Why_it_works">Why it works </a></li>
+<li><a href="#Compatibility">Compatibility </a></li>
 </ul>
 
 
 <h2>Topics</h2>
 <ul class="">
-  <li><strong>1. Introduction</strong></li>
-  <li><a href="../topics/02-advanced.md.html">2. Advanced topic</a></li>
+  <li><strong>Introduction</strong></li>
+  <li><a href="../topics/02-timeouts.md.html">Timeouts</a></li>
+  <li><a href="../topics/03-skill.md.html">Skill</a></li>
   <li><a href="../topics/CHANGELOG.md.html">CHANGELOG</a></li>
   <li><a href="../topics/LICENSE.md.html">MIT License</a></li>
 </ul>
@@ -54,7 +58,7 @@
 </ul>
 <h2>Examples</h2>
 <ul class="nowrap">
-  <li><a href="../examples/example1.lua.html">example1.lua</a></li>
+  <li><a href="../examples/echo_server_spec.lua.html">echo_server_spec.lua</a></li>
 </ul>
 
 </div>
@@ -62,10 +66,74 @@
 <div id="content">
 
 
-<h1>1. Introduction</h1>
+<h1>Introduction</h1>
 
-<p><a name="1_1_Paragraph"></a></p>
-<h2>1.1 Paragraph</h2>
+<p><a href="../scripts/busted-copas.html#">busted-copas</a> lets you test asynchronous <a href="https://github.com/lunarmodules/copas">Copas</a>
+code with the <a href="https://github.com/lunarmodules/busted">Busted</a> test framework,
+with no special test syntax and no <code>done()</code> callbacks.</p>
+
+<p><a name="Installation"></a></p>
+<h2>Installation</h2>
+
+
+<pre>
+luarocks install busted-copas
+</pre>
+
+<p><a name="Setup"></a></p>
+<h2>Setup</h2>
+
+<p>Add a single line to your project's <code>.busted</code> file:</p>
+
+
+<pre>
+<span class="comment">-- .busted
+</span><span class="keyword">return</span> {
+  default = {
+    lua = <span class="string">"busted-copas"</span>,
+    <span class="comment">-- ...your other settings stay as they were
+</span>  },
+}
+</pre>
+
+
+<p>From here on, run your tests exactly as before:</p>
+
+
+<pre>
+busted
+</pre>
+
+<p>No other change is needed. <a href="../scripts/busted-copas.html#">busted-copas</a> is a drop-in <code>lua</code> interpreter value
+for Busted's own config — it is not a CLI you invoke yourself.</p>
+
+<p><a name="Why_it_works"></a></p>
+<h2>Why it works</h2>
+
+<p>Normally Busted owns the outermost execution loop. Here, that's inverted:
+Copas owns the loop, and Busted's own runner executes <em>inside</em> it, as a
+single Copas coroutine thread. Any test that calls a Copas-native API —
+socket I/O, <code>copas.pause</code>, timers, locks, semaphores — simply yields and
+resumes the way it would in any other Copas coroutine. This holds for
+<strong>every</strong> test in the suite, not just ones that opt into the helper module
+(see the next topic) — the <code>.busted</code> change above is sufficient on its own
+to make async Copas code testable.</p>
+
+<p><a name="Compatibility"></a></p>
+<h2>Compatibility</h2>
+
+<ul>
+    <li>Lua 5.2 – 5.5</li>
+    <li>Copas >= 4.12.0</li>
+    <li>Busted >= 2.3.0</li>
+</ul>
+
+<p>Lua 5.1 and LuaJIT are not supported: Busted wraps every <code>it()</code> body in
+<a href="https://www.lua.org/manual/5.4/manual.html#pdf-xpcall">xpcall</a> for per-test error isolation, and Lua 5.1-class VMs cannot yield a
+coroutine across that boundary — a test calling a yielding Copas primitive
+(<code>copas.pause</code>, <code>copas.receive</code>, etc.) directly would raise <em>"attempt to
+yield across C-call boundary"</em> every time. Lua 5.2 introduced yieldable
+<a href="https://www.lua.org/manual/5.4/manual.html#pdf-pcall">pcall</a>/<a href="https://www.lua.org/manual/5.4/manual.html#pdf-xpcall">xpcall</a>, which is what makes this library's core premise hold.</p>
 
 
 </div> <!-- id="content" -->

@@ -23,14 +23,11 @@ one-line fix — or says explicitly that a file is clean.
 
 ## Getting it
 
-This is a [Claude Code](https://claude.com/product/claude-code) skill, not
-a Lua module — it isn't part of the rockspec, so `luarocks install
-busted-copas` does not install it. To use it in your own project, copy
-`.agents/skills/check-async-test-hygiene/` from this repository's
-[GitHub source](https://github.com/Tieske/busted-copas) into your own
-project's `.agents/skills/` (or wherever your agent tooling discovers
-skills from), alongside a symlink under `.claude/skills/` if that's how
-your setup expects it to be found.
+This is an agent skill, not a Lua module — it isn't part of the rockspec,
+so `luarocks install busted-copas` does not install it. To use it in your
+own project, copy `.agents/skills/check-async-test-hygiene/` from this
+repository's [GitHub source](https://github.com/Tieske/busted-copas) into
+wherever your agent tooling discovers skills from.
 
 It has no runtime dependency on `busted-copas` itself: it reviews any
 Busted spec testing Copas code, whether or not that project uses this

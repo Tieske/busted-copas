@@ -31,6 +31,10 @@
   <li><a href="../index.html">Index</a></li>
 </ul>
 
+<h2>Contents</h2>
+<ul>
+<li><a href="#Functions">Functions</a></li>
+</ul>
 
 
 <h2>Modules</h2>
@@ -43,14 +47,15 @@
 </ul>
 <h2>Topics</h2>
 <ul class="">
-  <li><a href="../topics/01-introduction.md.html">1. Introduction</a></li>
-  <li><a href="../topics/02-advanced.md.html">2. Advanced topic</a></li>
+  <li><a href="../topics/01-introduction.md.html">Introduction</a></li>
+  <li><a href="../topics/02-timeouts.md.html">Timeouts</a></li>
+  <li><a href="../topics/03-skill.md.html">Skill</a></li>
   <li><a href="../topics/CHANGELOG.md.html">CHANGELOG</a></li>
   <li><a href="../topics/LICENSE.md.html">MIT License</a></li>
 </ul>
 <h2>Examples</h2>
 <ul class="nowrap">
-  <li><a href="../examples/example1.lua.html">example1.lua</a></li>
+  <li><a href="../examples/echo_server_spec.lua.html">echo_server_spec.lua</a></li>
 </ul>
 
 </div>
@@ -58,8 +63,10 @@
 <div id="content">
 
 <h1>Module <code>busted-copas</code></h1>
-<p>This module does something.</p>
-<p> Explain some basics, or the design.</p>
+<p>busted-copas — helper utilities for testing Copas-based code with Busted.</p>
+<p>
+
+</p>
     <h3>Info:</h3>
     <ul>
         <li><strong>Copyright</strong>: Copyright (c) 2026-2026 Thijs Schreijer</li>
@@ -68,11 +75,129 @@
     </ul>
 
 
+<h2><a href="#Functions">Functions</a></h2>
+<table class="function_list">
+	<tr>
+	<td class="name" nowrap><a href="#timeout">timeout (seconds, fn[, msg])</a></td>
+	<td class="summary">Wrap <code>fn</code> so it fails if it doesn't complete within <code>seconds</code>.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#wait">wait (condition[, timeout=5[, interval=0.05]])</a></td>
+	<td class="summary">Wait until <code>condition()</code> returns truthy, then return.</td>
+	</tr>
+</table>
 
 <br/>
 <br/>
 
 
+    <h2 class="section-header "><a name="Functions"></a>Functions</h2>
+
+    <dl class="function">
+    <dt>
+    <a name = "timeout"></a>
+    <strong>timeout (seconds, fn[, msg])</strong>
+    </dt>
+    <dd>
+    Wrap <code>fn</code> so it fails if it doesn't complete within <code>seconds</code>.
+ Runs <code>fn</code> as its own Copas future. If <code>seconds</code> elapses first, the future
+ is cancelled (it stops being scheduled — Lua coroutines can't be forcibly
+ terminated, so this is abandonment, not interruption) and the wrapped
+ function raises an error.</p>
+
+<p> Returns a <em>function</em>, meant to be handed to busted's own <code>it()</code> as the
+ test body — <code>bc.timeout</code> never calls <code>it</code> itself (see ADR 0004).</p>
+
+<p> Any resource <code>fn</code> acquires must be registered for cleanup via busted's
+ <code>finally()</code> <em>immediately</em>, before the operation that might be the one
+ that times out. <code>finally()</code> runs in busted's own still-alive coroutine
+ regardless of whether <code>fn</code>'s coroutine ever resumes again, so registering
+ early is what makes cleanup survive a timeout — this is the same acquire
+ then immediately register discipline plain busted tests already need
+ (skip it, and an exception between acquisition and registration leaks the
+ resource today, timeout or not).
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">seconds</span>
+            <span class="types"><span class="type">number</span></span>
+          maximum allowed runtime
+        </li>
+        <li><span class="parameter">fn</span>
+            <span class="types"><span class="type">function</span></span>
+
+<pre><code>   the test body; called with no arguments, since
+                       busted's own &lt;code&gt;it()&lt;/code&gt; never passes any either
+</code></pre>
+
+        </li>
+        <li><span class="parameter">msg</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.4/manual.html#6.4">string</a></span>
+
+<p>  error message to use on timeout, replacing the</p>
+<pre><code>                      default "Test timed out after %.2f seconds"
+</code></pre>
+
+         (<em>optional</em>)
+        </li>
+    </ul>
+
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="function-name">it</span>(<span class="string">"completes the handshake in time"</span>, bc.<span class="function-name">timeout</span>(<span class="number">5</span>, <span class="keyword">function</span>()
+  <span class="keyword">local</span> skt = <span class="global">assert</span>(socket.<span class="function-name">connect</span>(host, port))
+  <span class="function-name">finally</span>(<span class="keyword">function</span>() copas.<span class="function-name">close</span>(skt) <span class="keyword">end</span>)
+  <span class="keyword">local</span> data = copas.<span class="function-name">receive</span>(skt)
+  <span class="global">assert</span>.<span class="function-name">equals</span>(<span class="string">"hello"</span>, data)
+<span class="keyword">end</span>))</pre>
+    </ul>
+
+</dd>
+    <dt>
+    <a name = "wait"></a>
+    <strong>wait (condition[, timeout=5[, interval=0.05]])</strong>
+    </dt>
+    <dd>
+    Wait until <code>condition()</code> returns truthy, then return.
+ Polls every <code>interval</code> seconds (default 0.05). Raises an error if
+ <a href="../modules/busted-copas.html#timeout">timeout</a> seconds elapse first (default 5).
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">condition</span>
+            <span class="types"><span class="type">function</span></span>
+          called repeatedly; done when it returns truthy
+        </li>
+        <li><span class="parameter">timeout</span>
+            <span class="types"><span class="type">number</span></span>
+           seconds before failure
+         (<em>default</em> 5)
+        </li>
+        <li><span class="parameter">interval</span>
+            <span class="types"><span class="type">number</span></span>
+          polling interval in seconds
+         (<em>default</em> 0.05)
+        </li>
+    </ul>
+
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> result
+<span class="function-name">start_async_operation</span>(<span class="keyword">function</span>(r) result = r <span class="keyword">end</span>)
+bc.<span class="function-name">wait</span>(<span class="keyword">function</span>() <span class="keyword">return</span> result ~= <span class="keyword">nil</span> <span class="keyword">end</span>, <span class="number">3</span>)
+<span class="global">assert</span>.<span class="function-name">equals</span>(<span class="string">"expected"</span>, result)</pre>
+    </ul>
+
+</dd>
+</dl>
 
 
 </div> <!-- id="content" -->
