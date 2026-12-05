@@ -78,6 +78,10 @@
 <h2><a href="#Functions">Functions</a></h2>
 <table class="function_list">
 	<tr>
+	<td class="name" nowrap><a href="#pause">pause (seconds)</a></td>
+	<td class="summary">Suspend the current test coroutine for <code>seconds</code> seconds.</td>
+	</tr>
+	<tr>
 	<td class="name" nowrap><a href="#timeout">timeout (seconds, fn[, msg])</a></td>
 	<td class="summary">Wrap <code>fn</code> so it fails if it doesn't complete within <code>seconds</code>.</td>
 	</tr>
@@ -94,6 +98,33 @@
     <h2 class="section-header "><a name="Functions"></a>Functions</h2>
 
     <dl class="function">
+    <dt>
+    <a name = "pause"></a>
+    <strong>pause (seconds)</strong>
+    </dt>
+    <dd>
+    Suspend the current test coroutine for <code>seconds</code> seconds.
+ Re-exports copas.pause so tests can import a single module.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">seconds</span>
+            <span class="types"><span class="type">number</span></span>
+         See <code>copas.pause</code> for details
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+
+        See <code>copas.pause</code> for details
+    </ol>
+
+
+
+
+</dd>
     <dt>
     <a name = "timeout"></a>
     <strong>timeout (seconds, fn[, msg])</strong>
@@ -122,23 +153,17 @@
     <ul>
         <li><span class="parameter">seconds</span>
             <span class="types"><span class="type">number</span></span>
-          maximum allowed runtime
+         maximum allowed runtime
         </li>
         <li><span class="parameter">fn</span>
             <span class="types"><span class="type">function</span></span>
-
-<pre><code>   the test body; called with no arguments, since
-                       busted's own &lt;code&gt;it()&lt;/code&gt; never passes any either
-</code></pre>
-
+         the test body; called with no arguments, since
+ busted's own <code>it()</code> never passes any either
         </li>
         <li><span class="parameter">msg</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.4/manual.html#6.4">string</a></span>
-
-<p>  error message to use on timeout, replacing the</p>
-<pre><code>                      default "Test timed out after %.2f seconds"
-</code></pre>
-
+         error message to use on timeout, replacing the
+ default "Test timed out after %.2f seconds"
          (<em>optional</em>)
         </li>
     </ul>
@@ -171,16 +196,16 @@
     <ul>
         <li><span class="parameter">condition</span>
             <span class="types"><span class="type">function</span></span>
-          called repeatedly; done when it returns truthy
+         called repeatedly; done when it returns truthy
         </li>
         <li><span class="parameter">timeout</span>
             <span class="types"><span class="type">number</span></span>
-           seconds before failure
+         seconds before failure
          (<em>default</em> 5)
         </li>
         <li><span class="parameter">interval</span>
             <span class="types"><span class="type">number</span></span>
-          polling interval in seconds
+         polling interval in seconds
          (<em>default</em> 0.05)
         </li>
     </ul>

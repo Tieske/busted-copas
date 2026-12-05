@@ -10,16 +10,18 @@ local timer  = require "copas.timer"
 
 
 
+--- Initialize the module table
 local M = {}
 M._VERSION = "0.0.1"
 M._COPYRIGHT = "Copyright (c) 2026-2026 Thijs Schreijer"
 M._DESCRIPTION = "Test framework for testing async Copas applications, on top of Busted"
 
 
-
--- Re-export copas.pause so tests can import a single module.
 --- Suspend the current test coroutine for `seconds` seconds.
--- @tparam number seconds
+-- Re-exports copas.pause so tests can import a single module.
+-- @tparam number seconds See `copas.pause` for details
+-- @return See `copas.pause` for details
+function M.pause(seconds) end -- trick Ldoc
 M.pause = copas.pause
 
 
@@ -27,9 +29,9 @@ M.pause = copas.pause
 --- Wait until `condition()` returns truthy, then return.
 -- Polls every `interval` seconds (default 0.05). Raises an error if
 -- `timeout` seconds elapse first (default 5).
--- @tparam function condition  called repeatedly; done when it returns truthy
--- @tparam[opt=5]    number timeout   seconds before failure
--- @tparam[opt=0.05] number interval  polling interval in seconds
+-- @tparam function condition called repeatedly; done when it returns truthy
+-- @tparam[opt=5] number timeout seconds before failure
+-- @tparam[opt=0.05] number interval polling interval in seconds
 -- @usage
 --   local result
 --   start_async_operation(function(r) result = r end)
@@ -68,11 +70,11 @@ end
 -- (skip it, and an exception between acquisition and registration leaks the
 -- resource today, timeout or not).
 --
--- @tparam number   seconds  maximum allowed runtime
--- @tparam function fn       the test body; called with no arguments, since
---                           busted's own `it()` never passes any either
--- @tparam[opt] string msg  error message to use on timeout, replacing the
---                          default "Test timed out after %.2f seconds"
+-- @tparam number seconds maximum allowed runtime
+-- @tparam function fn the test body; called with no arguments, since
+-- busted's own `it()` never passes any either
+-- @tparam[opt] string msg error message to use on timeout, replacing the
+-- default "Test timed out after %.2f seconds"
 -- @usage
 --   it("completes the handshake in time", bc.timeout(5, function()
 --     local skt = assert(socket.connect(host, port))
