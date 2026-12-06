@@ -17,15 +17,6 @@ M._COPYRIGHT = "Copyright (c) 2026-2026 Thijs Schreijer"
 M._DESCRIPTION = "Test framework for testing async Copas applications, on top of Busted"
 
 
---- Suspend the current test coroutine for `seconds` seconds.
--- Re-exports copas.pause so tests can import a single module.
--- @tparam number seconds See `copas.pause` for details
--- @return See `copas.pause` for details
-function M.pause(seconds) end -- trick Ldoc
-M.pause = copas.pause
-
-
-
 --- Wait until `condition()` returns truthy, then return.
 -- Polls every `interval` seconds (default 0.05). Raises an error if
 -- `timeout` seconds elapse first (default 5).

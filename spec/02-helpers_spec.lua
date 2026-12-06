@@ -104,13 +104,3 @@ describe("busted-copas.timeout()", function()
   end)
 
 end)
-
-
-
-describe("busted-copas.pause()", function()
-
-  it("is an alias for copas.pause", function()
-    assert.equals(copas.pause, bc.pause)
-  end)
-
-end)

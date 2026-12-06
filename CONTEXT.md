@@ -15,7 +15,7 @@ _Avoid_: the runner — Busted has its own, unrelated internal runner
 
 **The helper module**:
 The `require "busted-copas"` module (`src/busted-copas/init.lua`) providing
-opt-in async test utilities (`pause`, `wait`, `timeout`). Not required to
+opt-in async test utilities (`wait`, `timeout`). Not required to
 use the interpreter wrapper — every test can already use Copas-native calls
 without it.
 _Avoid_: busted-copas on its own — ambiguous, since that name also refers to
