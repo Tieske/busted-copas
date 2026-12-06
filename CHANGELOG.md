@@ -35,6 +35,6 @@ The scope of what is covered by the version number excludes:
 - a fix
 - a change
 
-### Version 0.1.0, released 01-Jan-2022
+### Version 0.1.0, released 06-Dec-2026
 
 - initial release
