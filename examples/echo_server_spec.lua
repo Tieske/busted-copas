@@ -19,11 +19,10 @@ describe("echo server", function()
 
     -- Start a trivial TCP echo server as a Copas thread.
     server = assert(socket.bind("127.0.0.1", PORT))
-    copas.addserver(server, function(skt)
-      skt = copas.wrap(skt)
+    copas.addserver(server, copas.handler(function(skt)
       local line = skt:receive("*l")
       skt:send(line .. "\n")
-    end)
+    end))
   end)
 
 

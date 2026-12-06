@@ -81,11 +81,10 @@
 </span>
     <span class="comment">-- Start a trivial TCP echo server as a Copas thread.
 </span>    server = <span class="global">assert</span>(socket.<span class="function-name">bind</span>(<span class="string">"127.0.0.1"</span>, PORT))
-    copas.<span class="function-name">addserver</span>(server, <span class="keyword">function</span>(skt)
-      skt = copas.<span class="function-name">wrap</span>(skt)
+    copas.<span class="function-name">addserver</span>(server, copas.<span class="function-name">handler</span>(<span class="keyword">function</span>(skt)
       <span class="keyword">local</span> line = skt:<span class="function-name">receive</span>(<span class="string">"*l"</span>)
       skt:<span class="function-name">send</span>(line .. <span class="string">"\n"</span>)
-    <span class="keyword">end</span>)
+    <span class="keyword">end</span>))
   <span class="keyword">end</span>)
 
 
