@@ -60,7 +60,7 @@
 
     <h2>echo_server_spec.lua</h2>
 <pre>
-<span class="comment">-- example to add to documentation
+<span class="comment">-- example test file
 </span><span class="comment">-- Run with: busted examples/echo_server_spec.lua
 </span>
 <span class="keyword">local</span> copas  = <span class="global">require</span> <span class="string">"copas"</span>
@@ -72,8 +72,13 @@
 <span class="function-name">describe</span>(<span class="string">"echo server"</span>, <span class="keyword">function</span>()
   <span class="keyword">local</span> server
 
-
+  <span class="comment">-- Code on this level (describe-level) will run at 'file-load-time'. Do not create resources
+</span>  <span class="comment">-- here. Since this is global stuff.
+</span>
   <span class="function-name">before_each</span>(<span class="keyword">function</span>()
+    <span class="comment">-- Create resources in the <code>setup</code> or <code>before_each</code> hooks. This ensures creating them at
+</span>    <span class="comment">-- the appropriate time in the test lifecycle.
+</span>
     <span class="comment">-- Start a trivial TCP echo server as a Copas thread.
 </span>    server = <span class="global">assert</span>(socket.<span class="function-name">bind</span>(<span class="string">"127.0.0.1"</span>, PORT))
     copas.<span class="function-name">addserver</span>(server, <span class="keyword">function</span>(skt)
@@ -85,14 +90,22 @@
 
 
   <span class="function-name">after_each</span>(<span class="keyword">function</span>()
-    copas.<span class="function-name">removeserver</span>(server)
+    <span class="comment">-- Ensure to balance resource creation and destruction!
+</span>    <span class="comment">-- Use matching <code>teardown</code> or <code>after_each</code> hooks.
+</span>    copas.<span class="function-name">removeserver</span>(server)
   <span class="keyword">end</span>)
 
 
   <span class="function-name">it</span>(<span class="string">"echoes a line back to the client"</span>, bc.<span class="function-name">timeout</span>(<span class="number">5</span>, <span class="keyword">function</span>()
     <span class="keyword">local</span> client = copas.<span class="function-name">wrap</span>(<span class="global">assert</span>(socket.<span class="function-name">tcp</span>()))
-    <span class="function-name">finally</span>(<span class="keyword">function</span>() copas.<span class="function-name">close</span>(client) <span class="keyword">end</span>)
-    <span class="global">assert</span>(client:<span class="function-name">connect</span>(<span class="string">"127.0.0.1"</span>, PORT))
+    <span class="comment">-- when the lifecycle is inside a single test (creating and destroying a resource)
+</span>    <span class="comment">-- we can use <code>finally</code> to ensure cleanup happens even if the test fails.
+</span>    <span class="comment">-- Make sure to call <code>finally</code> before any potential early return or assertion failure.
+</span>    <span class="function-name">finally</span>(<span class="keyword">function</span>() copas.<span class="function-name">close</span>(client) <span class="keyword">end</span>)
+
+    <span class="comment">-- From here on start doing the actual test logic that risks failures or timeouts. Knowing
+</span>    <span class="comment">-- that <code>finally</code> will always run to ensure proper cleanup.
+</span>    <span class="global">assert</span>(client:<span class="function-name">connect</span>(<span class="string">"127.0.0.1"</span>, PORT))
 
     client:<span class="function-name">send</span>(<span class="string">"hello\n"</span>)
     <span class="keyword">local</span> received = client:<span class="function-name">receive</span>(<span class="string">"*l"</span>)

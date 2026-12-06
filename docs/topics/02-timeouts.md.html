@@ -71,9 +71,10 @@
 <h2>Two kinds of timeout</h2>
 
 <p><strong>Operation timeout</strong> — scoped to a single Copas call, and the preferred,
-most precise mechanism. Reach for a test timeout only for what this can't
-catch:</p>
+most precise mechanism. Any Copas code that has solid error-handling should
+already have this.</p>
 
+<p>For example:</p>
 
 <pre>
 copas.<span class="function-name">settimeout</span>(skt, seconds)
@@ -81,16 +82,8 @@ copas.<span class="function-name">settimeout</span>(skt, seconds)
 </pre>
 
 
-<p>Locks and semaphores take an inline <code>timeout</code> argument directly instead:</p>
-
-
-<pre>
-lock:<span class="function-name">get</span>(timeout)
-semaphore:<span class="function-name">take</span>(n, timeout)
-</pre>
-
-
-<p><strong>Test timeout</strong> — a whole-test safety net, <code>bc.timeout(seconds, fn)</code>, for
+<p><strong>Test timeout</strong> — an overarching whole-test safety net,
+<a href="../modules/busted-copas.html#timeout"><code>bc.timeout(seconds, fn)</code></a>, for
 catching gross hangs that per-operation timeouts wouldn't — for example a
 chain of many short waits that individually never expire but collectively
 hang.</p>
@@ -103,14 +96,12 @@ behind a <code>finally()</code> registered beforehand. See "Limitations" below.<
 <p><a name="Helper_API"></a></p>
 <h2>Helper API</h2>
 
-<p><code>require &quot;busted-copas&quot;</code> gives you three functions. None of them are Busted
+<p><code>require &quot;busted-copas&quot;</code> gives you helper functions. None of them are Busted
 DSL keywords — they're plain functions, callable from anywhere inside a spec
 file.</p>
 
-<p>**<code>bc.pause(seconds)</code>** — a plain re-export of <code>copas.pause</code>, so tests only
-need to <a href="https://www.lua.org/manual/5.4/manual.html#pdf-require">require</a> one module.</p>
-
-<p>**<code>bc.wait(condition, timeout, interval)</code>** — polls <code>condition()</code> every
+<p><a href="../modules/busted-copas.html#wait"><code>bc.wait(condition, timeout, interval)</code></a>
+— polls <code>condition()</code> every
 <code>interval</code> seconds (default <code>0.05</code>) until it returns truthy, raising an
 error if <code>timeout</code> seconds (default <code>5</code>) elapse first:</p>
 
@@ -123,7 +114,8 @@ bc.<span class="function-name">wait</span>(<span class="keyword">function</span>
 </pre>
 
 
-<p>**<code>bc.timeout(seconds, fn, msg)</code>** — wraps <code>fn</code> so it fails if it doesn't
+<p><a href="../modules/busted-copas.html#timeout"><code>bc.timeout(seconds, fn)</code></a>
+— wraps <code>fn</code> so it fails if it doesn't
 complete within <code>seconds</code>, abandoning it otherwise. <code>bc.timeout</code> returns a
 <em>function</em>, meant to be handed to Busted's own <code>it()</code> as the test body —
 it never calls <code>it</code> itself:</p>
@@ -197,11 +189,6 @@ way <code>bc.timeout</code> observes its own future.</p>
     cooperative scheduler built on <a href="https://www.lua.org/manual/5.4/manual.html#pdf-select">select</a>/<code>poll</code> and isn't fixable by
     reordering checks — only how large the overshoot can be is bounded, and
     it's now capped at one scheduler tick rather than a full poll <code>interval</code>.</li>
-    <li><strong>Busted's re-exec arg quoting</strong>: on every currently released Busted
-    version, arguments passed through the <code>lua</code>-interpreter re-exec are joined
-    unescaped — a spec path containing a space or shell metacharacter can
-    break the re-exec. This is a Busted-side issue, not something fixable
-    from this library.</li>
 </ul>
 
 <p>See the <a href="../examples/echo_server_spec.lua.html">echo server example</a> for

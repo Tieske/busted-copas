@@ -2,7 +2,13 @@
 
 `busted-copas` lets you test asynchronous [Copas](https://github.com/lunarmodules/copas)
 code with the [Busted](https://github.com/lunarmodules/busted) test framework,
-with no special test syntax and no `done()` callbacks.
+with no special test syntax and no `done()` callbacks. See the [included example](../examples/echo_server_spec.lua.html).
+
+There are 3 elements in this library:
+
+1. `busted-copas` engine that executes the async tests (see below)
+2. several helper functions to test async code
+3. an AI agent skill to help properly balancing the setup and teardown of resources in tests
 
 ## Installation
 
@@ -16,7 +22,7 @@ Add a single line to your project's `.busted` file:
 -- .busted
 return {
   default = {
-    lua = "busted-copas",
+    lua = "busted-copas",  --> configure 'busted-copas' as the Lua engine to use
     -- ...your other settings stay as they were
   },
 }
@@ -35,9 +41,14 @@ Normally Busted owns the outermost execution loop. Here, that's inverted:
 Copas owns the loop, and Busted's own runner executes *inside* it, as a
 single Copas coroutine thread. Any test that calls a Copas-native API —
 socket I/O, `copas.pause`, timers, locks, semaphores — simply yields and
-resumes the way it would in any other Copas coroutine. This holds for
-**every** test in the suite, not just ones that opt into the helper module
-(see the next topic) — the `.busted` change above is sufficient on its own
+resumes the way it would in any other Copas coroutine.
+
+This means that async workers, servers, etc. can be started from the standard
+Busted `setup`, `before_each` handlers, and torn down by `teardown`,
+`after_each` and `finally` handlers. They will simply run along side the
+test code inside the Copas scheduler.
+
+The `.busted` change above is sufficient on its own
 to make async Copas code testable.
 
 ## Compatibility

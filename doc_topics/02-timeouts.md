@@ -3,22 +3,17 @@
 ## Two kinds of timeout
 
 **Operation timeout** — scoped to a single Copas call, and the preferred,
-most precise mechanism. Reach for a test timeout only for what this can't
-catch:
+most precise mechanism. Any Copas code that has solid error-handling should
+already have this.
 
+For example:
 ```lua
 copas.settimeout(skt, seconds)
 local data, err = copas.receive(skt) -- returns nil, "timeout" on expiry
 ```
 
-Locks and semaphores take an inline `timeout` argument directly instead:
-
-```lua
-lock:get(timeout)
-semaphore:take(n, timeout)
-```
-
-**Test timeout** — a whole-test safety net, `bc.timeout(seconds, fn)`, for
+**Test timeout** — an overarching whole-test safety net,
+[`bc.timeout(seconds, fn)`](../modules/busted-copas.html#timeout), for
 catching gross hangs that per-operation timeouts wouldn't — for example a
 chain of many short waits that individually never expire but collectively
 hang.
@@ -30,14 +25,12 @@ behind a `finally()` registered beforehand. See "Limitations" below.
 
 ## Helper API
 
-`require "busted-copas"` gives you three functions. None of them are Busted
+`require "busted-copas"` gives you helper functions. None of them are Busted
 DSL keywords — they're plain functions, callable from anywhere inside a spec
 file.
 
-**`bc.pause(seconds)`** — a plain re-export of `copas.pause`, so tests only
-need to `require` one module.
-
-**`bc.wait(condition, timeout, interval)`** — polls `condition()` every
+[`bc.wait(condition, timeout, interval)`](../modules/busted-copas.html#wait)
+— polls `condition()` every
 `interval` seconds (default `0.05`) until it returns truthy, raising an
 error if `timeout` seconds (default `5`) elapse first:
 
@@ -48,7 +41,8 @@ bc.wait(function() return result ~= nil end, 3)
 assert.equals("expected", result)
 ```
 
-**`bc.timeout(seconds, fn, msg)`** — wraps `fn` so it fails if it doesn't
+[`bc.timeout(seconds, fn)`](../modules/busted-copas.html#timeout)
+— wraps `fn` so it fails if it doesn't
 complete within `seconds`, abandoning it otherwise. `bc.timeout` returns a
 *function*, meant to be handed to Busted's own `it()` as the test body —
 it never calls `it` itself:
@@ -116,11 +110,6 @@ way `bc.timeout` observes its own future.
   cooperative scheduler built on `select`/`poll` and isn't fixable by
   reordering checks — only how large the overshoot can be is bounded, and
   it's now capped at one scheduler tick rather than a full poll `interval`.
-- **Busted's re-exec arg quoting**: on every currently released Busted
-  version, arguments passed through the `lua`-interpreter re-exec are joined
-  unescaped — a spec path containing a space or shell metacharacter can
-  break the re-exec. This is a Busted-side issue, not something fixable
-  from this library.
 
 See the [echo server example](../examples/echo_server_spec.lua.html) for
 `bc.timeout` and `finally()` used together against real socket I/O.

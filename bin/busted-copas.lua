@@ -1,12 +1,20 @@
 #!/usr/bin/env lua
 --- A Lua interpreter wrapper that runs busted inside a Copas coroutine loop.
 --
+-- A user should never call this directly.
 -- Referenced via the `lua` key in an adopting project's `.busted` file, in
 -- place of a plain Lua interpreter:
 --
---     return { default = { lua = "busted-copas", ... } }
+--     -- .busted
+--     return {
+--       default = {
+--         lua = "busted-copas",  --> configure 'busted-copas' as the Lua engine to use
+--         -- ...your other settings stay as they were
+--       },
+--     }
 --
--- Busted then invokes this script as:
+-- The user can keep using the standard `busted` CLI. Busted itself then invokes this
+-- script as:
 --
 --     busted-copas <busted-main-script> [args...]
 --
@@ -14,9 +22,6 @@
 -- own arg-parsing sees the expected layout, then `dofile()`-ed inside
 -- `copas.addthread()`, before `copas.loop()` starts.
 -- @script busted-copas
--- @usage
--- -- in the adopting project's .busted file:
--- return { default = { lua = "busted-copas" } }
 
 
 

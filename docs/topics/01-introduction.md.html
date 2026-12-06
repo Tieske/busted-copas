@@ -70,7 +70,15 @@
 
 <p><a href="../scripts/busted-copas.html#">busted-copas</a> lets you test asynchronous <a href="https://github.com/lunarmodules/copas">Copas</a>
 code with the <a href="https://github.com/lunarmodules/busted">Busted</a> test framework,
-with no special test syntax and no <code>done()</code> callbacks.</p>
+with no special test syntax and no <code>done()</code> callbacks. See the <a href="../examples/echo_server_spec.lua.html">included example</a>.</p>
+
+<p>There are 3 elements in this library:</p>
+
+<ol>
+    <li><a href="../scripts/busted-copas.html#">busted-copas</a> engine that executes the async tests (see below)</li>
+    <li>several helper functions to test async code</li>
+    <li>an AI agent skill to help properly balancing the setup and teardown of resources in tests</li>
+</ol>
 
 <p><a name="Installation"></a></p>
 <h2>Installation</h2>
@@ -90,8 +98,8 @@ luarocks install busted-copas
 <span class="comment">-- .busted
 </span><span class="keyword">return</span> {
   default = {
-    lua = <span class="string">"busted-copas"</span>,
-    <span class="comment">-- ...your other settings stay as they were
+    lua = <span class="string">"busted-copas"</span>,  <span class="comment">--&gt; configure 'busted-copas' as the Lua engine to use
+</span>    <span class="comment">-- ...your other settings stay as they were
 </span>  },
 }
 </pre>
@@ -114,9 +122,14 @@ for Busted's own config — it is not a CLI you invoke yourself.</p>
 Copas owns the loop, and Busted's own runner executes <em>inside</em> it, as a
 single Copas coroutine thread. Any test that calls a Copas-native API —
 socket I/O, <code>copas.pause</code>, timers, locks, semaphores — simply yields and
-resumes the way it would in any other Copas coroutine. This holds for
-<strong>every</strong> test in the suite, not just ones that opt into the helper module
-(see the next topic) — the <code>.busted</code> change above is sufficient on its own
+resumes the way it would in any other Copas coroutine.</p>
+
+<p>This means that async workers, servers, etc. can be started from the standard
+Busted <code>setup</code>, <code>before_each</code> handlers, and torn down by <code>teardown</code>,
+<code>after_each</code> and <code>finally</code> handlers. They will simply run along side the
+test code inside the Copas scheduler.</p>
+
+<p>The <code>.busted</code> change above is sufficient on its own
 to make async Copas code testable.</p>
 
 <p><a name="Compatibility"></a></p>
