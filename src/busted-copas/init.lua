@@ -63,12 +63,8 @@ end
 --
 -- Any resource `fn` acquires must be registered for cleanup via busted's
 -- `finally()` *immediately*, before the operation that might be the one
--- that times out. `finally()` runs in busted's own still-alive coroutine
--- regardless of whether `fn`'s coroutine ever resumes again, so registering
--- early is what makes cleanup survive a timeout — this is the same acquire
--- then immediately register discipline plain busted tests already need
--- (skip it, and an exception between acquisition and registration leaks the
--- resource today, timeout or not).
+-- that times out — see "Writing cleanup that survives a timeout" in the
+-- [Timeouts topic](../topics/02-timeouts.md.html) for why.
 --
 -- @tparam number seconds maximum allowed runtime
 -- @tparam function fn the test body; called with no arguments, since

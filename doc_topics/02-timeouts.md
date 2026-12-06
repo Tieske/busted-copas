@@ -25,39 +25,18 @@ behind a `finally()` registered beforehand. See "Limitations" below.
 
 ## Helper API
 
-`require "busted-copas"` gives you helper functions. None of them are Busted
-DSL keywords — they're plain functions, callable from anywhere inside a spec
-file.
+`require "busted-copas"` gives you two plain helper functions — neither is
+a Busted DSL keyword, so both are callable from anywhere inside a spec
+file. See their reference docs for parameters and usage examples:
 
-[`bc.wait(condition, timeout, interval)`](../modules/busted-copas.html#wait)
-— polls `condition()` every
-`interval` seconds (default `0.05`) until it returns truthy, raising an
-error if `timeout` seconds (default `5`) elapse first:
+- [`bc.wait(condition, timeout, interval)`](../modules/busted-copas.html#wait)
+  — polls a condition until it's truthy, with a deadline.
+- [`bc.timeout(seconds, fn)`](../modules/busted-copas.html#timeout) — wraps
+  a whole test body with a deadline. Returns a *function*, meant to be
+  handed to Busted's own `it()` as the test body — it never calls `it`
+  itself.
 
-```lua
-local result
-start_async_operation(function(r) result = r end)
-bc.wait(function() return result ~= nil end, 3)
-assert.equals("expected", result)
-```
-
-[`bc.timeout(seconds, fn)`](../modules/busted-copas.html#timeout)
-— wraps `fn` so it fails if it doesn't
-complete within `seconds`, abandoning it otherwise. `bc.timeout` returns a
-*function*, meant to be handed to Busted's own `it()` as the test body —
-it never calls `it` itself:
-
-```lua
-it("completes the handshake in time", bc.timeout(5, function()
-  local skt = assert(socket.tcp())
-  finally(function() copas.close(skt) end)
-  assert(copas.connect(skt, host, port))
-  local data = copas.receive(skt)
-  assert.equals("hello", data)
-end))
-```
-
-Composes with Busted's own `assert.has_error` for "fails within N seconds"
+`bc.timeout` composes with Busted's own `assert.has_error` for "fails within N seconds"
 assertions — no dedicated helper needed — but `assert.has_error` must be
 *inside* the timed body, not wrapped around it. Wrapping it around
 `bc.timeout` would let the helper's own timeout error satisfy the
@@ -72,7 +51,7 @@ it("fails within N seconds", bc.timeout(1, function()
 end))
 ```
 
-### The `finally()`-ordering requirement
+## Writing cleanup that survives a timeout
 
 Any resource `fn` acquires must be registered for cleanup via `finally()`
 **immediately**, before the operation that might be the one that times out.
@@ -83,7 +62,7 @@ discipline a plain Busted test already needs (skip it, and an exception
 between acquisition and registration leaks the resource today, timeout or
 not).
 
-### Subtasks manage their own errors
+## Background thread errors
 
 A background thread a test spawns with a bare `copas.addthread` (not wrapped
 in a `copas.future`) that errors independently goes to Copas's default error
@@ -94,14 +73,9 @@ way `bc.timeout` observes its own future.
 
 ## Limitations
 
-- **Coroutine abandonment**: a `bc.timeout` expiry stops the test's
-  coroutine from ever being resumed again. It does not run any code after
-  the point it was suspended, including inline cleanup that isn't behind a
-  `finally()` registered earlier. This is fundamental to how Lua coroutines
-  work, not specific to this library, but it's the single most important
-  thing to understand correctly.
-- **Stray background-thread errors aren't forwarded**: see "Subtasks manage
-  their own errors" above.
+- **Coroutine abandonment** and **stray background-thread errors aren't
+  forwarded** are both fundamental limits, not bugs — see "Writing cleanup
+  that survives a timeout" and "Background thread errors" above.
 - **`bc.wait`'s deadline is best-effort, not exact**: each poll sleeps for
   at most the remaining time before the deadline, but `copas.pause` can
   wake up slightly later than requested (never earlier) depending on the

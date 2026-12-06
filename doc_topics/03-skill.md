@@ -3,7 +3,7 @@
 `busted-copas` ships an AI agent skill, `check-async-test-hygiene`, that
 reviews a Busted spec for two structural bugs around async Copas code —
 the same two rules this library's own docs ask you to follow by hand (see
-"The `finally()`-ordering requirement" in [Timeouts](02-timeouts.md.html)).
+"Writing cleanup that survives a timeout" in [Timeouts](02-timeouts.md.html)).
 Neither bug is a `luacheck` violation; both are about *order* and
 *pairing*, which only a reading review catches.
 
