@@ -35,6 +35,8 @@
 <ul>
 <li><a href="#Two_kinds_of_timeout">Two kinds of timeout </a></li>
 <li><a href="#Helper_API">Helper API </a></li>
+<li><a href="#Writing_cleanup_that_survives_a_timeout">Writing cleanup that survives a timeout </a></li>
+<li><a href="#Background_thread_errors">Background thread errors </a></li>
 <li><a href="#Limitations">Limitations </a></li>
 </ul>
 
@@ -96,43 +98,20 @@ behind a <code>finally()</code> registered beforehand. See "Limitations" below.<
 <p><a name="Helper_API"></a></p>
 <h2>Helper API</h2>
 
-<p><code>require &quot;busted-copas&quot;</code> gives you helper functions. None of them are Busted
-DSL keywords — they're plain functions, callable from anywhere inside a spec
-file.</p>
+<p><code>require &quot;busted-copas&quot;</code> gives you two plain helper functions — neither is
+a Busted DSL keyword, so both are callable from anywhere inside a spec
+file. See their reference docs for parameters and usage examples:</p>
 
-<p><a href="../modules/busted-copas.html#wait"><code>bc.wait(condition, timeout, interval)</code></a>
-— polls <code>condition()</code> every
-<code>interval</code> seconds (default <code>0.05</code>) until it returns truthy, raising an
-error if <code>timeout</code> seconds (default <code>5</code>) elapse first:</p>
+<ul>
+    <li><a href="../modules/busted-copas.html#wait"><code>bc.wait(condition, timeout, interval)</code></a>
+    — polls a condition until it's truthy, with a deadline.</li>
+    <li><a href="../modules/busted-copas.html#timeout"><code>bc.timeout(seconds, fn)</code></a> — wraps
+    a whole test body with a deadline. Returns a <em>function</em>, meant to be
+    handed to Busted's own <code>it()</code> as the test body — it never calls <code>it</code>
+    itself.</li>
+</ul>
 
-
-<pre>
-<span class="keyword">local</span> result
-<span class="function-name">start_async_operation</span>(<span class="keyword">function</span>(r) result = r <span class="keyword">end</span>)
-bc.<span class="function-name">wait</span>(<span class="keyword">function</span>() <span class="keyword">return</span> result ~= <span class="keyword">nil</span> <span class="keyword">end</span>, <span class="number">3</span>)
-<span class="global">assert</span>.<span class="function-name">equals</span>(<span class="string">"expected"</span>, result)
-</pre>
-
-
-<p><a href="../modules/busted-copas.html#timeout"><code>bc.timeout(seconds, fn)</code></a>
-— wraps <code>fn</code> so it fails if it doesn't
-complete within <code>seconds</code>, abandoning it otherwise. <code>bc.timeout</code> returns a
-<em>function</em>, meant to be handed to Busted's own <code>it()</code> as the test body —
-it never calls <code>it</code> itself:</p>
-
-
-<pre>
-<span class="function-name">it</span>(<span class="string">"completes the handshake in time"</span>, bc.<span class="function-name">timeout</span>(<span class="number">5</span>, <span class="keyword">function</span>()
-  <span class="keyword">local</span> skt = <span class="global">assert</span>(socket.<span class="function-name">tcp</span>())
-  <span class="function-name">finally</span>(<span class="keyword">function</span>() copas.<span class="function-name">close</span>(skt) <span class="keyword">end</span>)
-  <span class="global">assert</span>(copas.<span class="function-name">connect</span>(skt, host, port))
-  <span class="keyword">local</span> data = copas.<span class="function-name">receive</span>(skt)
-  <span class="global">assert</span>.<span class="function-name">equals</span>(<span class="string">"hello"</span>, data)
-<span class="keyword">end</span>))
-</pre>
-
-
-<p>Composes with Busted's own <code>assert.has_error</code> for "fails within N seconds"
+<p><code>bc.timeout</code> composes with Busted's own <code>assert.has_error</code> for "fails within N seconds"
 assertions — no dedicated helper needed — but <code>assert.has_error</code> must be
 <em>inside</em> the timed body, not wrapped around it. Wrapping it around
 <code>bc.timeout</code> would let the helper's own timeout error satisfy the
@@ -149,7 +128,8 @@ it's supposed to) would make the test pass instead of fail:</p>
 </pre>
 
 
-<h3>The <code>finally()</code>-ordering requirement</h3>
+<p><a name="Writing_cleanup_that_survives_a_timeout"></a></p>
+<h2>Writing cleanup that survives a timeout</h2>
 
 <p>Any resource <code>fn</code> acquires must be registered for cleanup via <code>finally()</code>
 <strong>immediately</strong>, before the operation that might be the one that times out.
@@ -160,7 +140,8 @@ discipline a plain Busted test already needs (skip it, and an exception
 between acquisition and registration leaks the resource today, timeout or
 not).</p>
 
-<h3>Subtasks manage their own errors</h3>
+<p><a name="Background_thread_errors"></a></p>
+<h2>Background thread errors</h2>
 
 <p>A background thread a test spawns with a bare <code>copas.addthread</code> (not wrapped
 in a <code>copas.future</code>) that errors independently goes to Copas's default error
@@ -173,14 +154,9 @@ way <code>bc.timeout</code> observes its own future.</p>
 <h2>Limitations</h2>
 
 <ul>
-    <li><strong>Coroutine abandonment</strong>: a <code>bc.timeout</code> expiry stops the test's
-    coroutine from ever being resumed again. It does not run any code after
-    the point it was suspended, including inline cleanup that isn't behind a
-    <code>finally()</code> registered earlier. This is fundamental to how Lua coroutines
-    work, not specific to this library, but it's the single most important
-    thing to understand correctly.</li>
-    <li><strong>Stray background-thread errors aren't forwarded</strong>: see "Subtasks manage
-    their own errors" above.</li>
+    <li><strong>Coroutine abandonment</strong> and <strong>stray background-thread errors aren't
+    forwarded</strong> are both fundamental limits, not bugs — see "Writing cleanup
+    that survives a timeout" and "Background thread errors" above.</li>
     <li>**<code>bc.wait</code>'s deadline is best-effort, not exact**: each poll sleeps for
     at most the remaining time before the deadline, but <code>copas.pause</code> can
     wake up slightly later than requested (never earlier) depending on the

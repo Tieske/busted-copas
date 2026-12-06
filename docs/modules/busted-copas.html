@@ -78,10 +78,6 @@
 <h2><a href="#Functions">Functions</a></h2>
 <table class="function_list">
 	<tr>
-	<td class="name" nowrap><a href="#pause">pause (seconds)</a></td>
-	<td class="summary">Suspend the current test coroutine for <code>seconds</code> seconds.</td>
-	</tr>
-	<tr>
 	<td class="name" nowrap><a href="#timeout">timeout (seconds, fn[, msg])</a></td>
 	<td class="summary">Wrap <code>fn</code> so it fails if it doesn't complete within <code>seconds</code>.</td>
 	</tr>
@@ -99,33 +95,6 @@
 
     <dl class="function">
     <dt>
-    <a name = "pause"></a>
-    <strong>pause (seconds)</strong>
-    </dt>
-    <dd>
-    Suspend the current test coroutine for <code>seconds</code> seconds.
- Re-exports copas.pause so tests can import a single module.
-
-
-    <h3>Parameters:</h3>
-    <ul>
-        <li><span class="parameter">seconds</span>
-            <span class="types"><span class="type">number</span></span>
-         See <code>copas.pause</code> for details
-        </li>
-    </ul>
-
-    <h3>Returns:</h3>
-    <ol>
-
-        See <code>copas.pause</code> for details
-    </ol>
-
-
-
-
-</dd>
-    <dt>
     <a name = "timeout"></a>
     <strong>timeout (seconds, fn[, msg])</strong>
     </dt>
@@ -141,12 +110,8 @@
 
 <p> Any resource <code>fn</code> acquires must be registered for cleanup via busted's
  <code>finally()</code> <em>immediately</em>, before the operation that might be the one
- that times out. <code>finally()</code> runs in busted's own still-alive coroutine
- regardless of whether <code>fn</code>'s coroutine ever resumes again, so registering
- early is what makes cleanup survive a timeout — this is the same acquire
- then immediately register discipline plain busted tests already need
- (skip it, and an exception between acquisition and registration leaks the
- resource today, timeout or not).
+ that times out — see "Writing cleanup that survives a timeout" in the
+ <a href="../topics/02-timeouts.md.html">Timeouts topic</a> for why.
 
 
     <h3>Parameters:</h3>
